@@ -473,7 +473,7 @@ def safe_hash(value, salt_key="id"):
 For value $x$ and salt $s$:
 
 $$
-h = \operatorname{SHA256}(s \parallel \operatorname{normalise}(x))
+h = SHA-256(s \Vert normalise(x))
 $$
 
 The same input produces the same digest and can therefore support duplicate detection. It does not provide formal anonymisation because low-entropy values may remain vulnerable to guessing.
@@ -483,10 +483,10 @@ The same input produces the same digest and can therefore support duplicate dete
 For age inputs expressed as a date of birth, the intended formula is:
 
 $$
-\operatorname{age}
-= r_{\text{year}} - b_{\text{year}}
-- \mathbb{1}\left[(r_{\text{month}}, r_{\text{day}})
-< (b_{\text{month}}, b_{\text{day}})\right]
+age
+= r_year - b_year
+- I\left[(r_month, r_day)
+< (b_month, b_day)\right]
 $$
 
 Values outside $0$ to $120$ are treated as missing. Missing ages are replaced with the local median.
@@ -520,9 +520,9 @@ $$
 x_{i,h}^{*}
 =
 \begin{cases}
-x_{i,h}, & x_{i,h}\text{ is valid} \\
-\operatorname{median}(X_h), & X_h\text{ contains valid values} \\
-d_h, & X_h\text{ is structurally unavailable}
+x_{i,h}, & x_{i,h} is valid \\
+median(X_h), & X_h contains valid values \\
+d_h, & X_h is structurally unavailable
 \end{cases}
 $$
 
@@ -565,7 +565,7 @@ M_h^{raw}
 =
 \frac{100}{N_hF_h}
 \sum_{i=1}^{N_h}\sum_{j=1}^{F_h}
-\mathbb{1}(x_{ij,h}\text{ is missing})
+I(x_{ij,h} is missing)
 $$
 
 The identifier-deduplication ratio is:
@@ -585,17 +585,17 @@ M_h^{semantic}
 =
 \frac{100}{N_hp}
 \sum_{i=1}^{N_h}\sum_{j=1}^{p}
-\mathbb{1}
+I
 \left(
-z_{ij,h}\in
-\{\text{missing},\text{Unknown},\text{Not recorded}\}
+z_{ij,h} in
+\{missing,Unknown,Not recorded\}
 \right)
 $$
 
 The retention ratio after deduplication is:
 
 $$
-\operatorname{RetentionRate}_h
+RetentionRate_h
 =
 \frac{\lvert D_h'\rvert}{\lvert D_h\rvert}
 =
@@ -605,21 +605,21 @@ $$
 For source-observed value $x$, value-retention is:
 
 $$
-\operatorname{RetainedRate}_h
+RetainedRate_h
 =
 \frac{
 \sum_i
-\mathbb{1}
+I
 \left(
 z_{ih}^{out}=x_{ih}^{source}
 \land
-x_{ih}^{source}\text{ is observed}
+x_{ih}^{source} is observed
 \right)
 }{
 \sum_i
-\mathbb{1}
+I
 \left(
-x_{ih}^{source}\text{ is observed}
+x_{ih}^{source} is observed
 \right)
 }
 $$
@@ -694,10 +694,10 @@ $$
 \phi_j(c)
 =
 \left[
-\mathbb{1}(c=c_1),
-\mathbb{1}(c=c_2),
+I(c=c_1),
+I(c=c_2),
 \ldots,
-\mathbb{1}(c=c_m)
+I(c=c_m)
 \right]
 $$
 
@@ -706,23 +706,23 @@ Unknown categories are ignored instead of raising an encoding exception.
 The encoding dimensions can be calculated as:
 
 $$
-d_{\text{encoded}}
+d_encoded
 =
-d_{\text{numeric}}
+d_numeric
 +
-\sum_{j\in\mathcal C}
+\sum_{j \in C_{\mathrm{enc}}}
 \lvert
-\operatorname{domain}(X_j)
+domain(X_j)
 \rvert
 $$
 
-where $\mathcal C$ is the set of categorical fields, $d_{\text{numeric}}=6$, and each category contributes one binary indicator.
+where $C_{enc}$ is the set of categorical fields, $d_numeric=6$, and each category contributes one binary indicator.
 
 For global or combined encoders, an unseen category $u$ is represented by a zero vector:
 
 $$
 \phi_j(u)=\mathbf{0}
-\quad\text{when}\quad
+\quad\text{for}\quad
 u\notin\operatorname{domain}(X_j)
 $$
 
@@ -802,7 +802,7 @@ if USE_SMOTE and minimum_count > 1:
 For a minority observation $x_i$ and neighbour $x_{nn}$:
 
 $$
-x_{\text{new}}
+x_new
 =
 x_i+\lambda(x_{nn}-x_i),
 \qquad
@@ -861,21 +861,21 @@ The hidden representation can be written in stages:
 $$
 h_1
 =
-\operatorname{ReLU}
+ReLU
 \left(
-\operatorname{LayerNorm}(W_1x+b_1)
+LayerNorm(W_1x+b_1)
 \right)
-\odot m_1
+\times m_1
 $$
 
 $$
 h_2
 =
-\operatorname{ReLU}
+ReLU
 \left(
-\operatorname{LayerNorm}(W_2h_1+b_2)
+LayerNorm(W_2h_1+b_2)
 \right)
-\odot m_2
+\times m_2
 $$
 
 $$
@@ -884,7 +884,7 @@ a
 W_3h_2+b_3
 $$
 
-where $m_1$ and $m_2$ are independent dropout masks during training and $\odot$ denotes element-wise multiplication. The output logits are $a\in\mathbb R^C$.
+where $m_1$ and $m_2$ are independent dropout masks during training and $\times$ denotes element-wise multiplication. The output logits are $a in R^C$.
 
 The softmax probability for class $c$ is:
 
@@ -915,7 +915,7 @@ $$
 The weighted cross-entropy objective is:
 
 $$
-\mathcal{L}
+L
 =
 -\sum_{i=1}^{N}
 w_{y_i}
@@ -943,7 +943,7 @@ For the implementation's smoothing factor $\alpha=0.05$, the target is therefore
 At the start of local training, the client computes:
 
 $$
-n_c=\sum_{i=1}^{N_k}\mathbb{1}(y_i=c)
+n_c=\sum_{i=1}^{N_k}I(y_i=c)
 $$
 
 and the normalised loss weight:
@@ -1164,7 +1164,7 @@ $$
 g_i
 \min\left(
 1,
-\frac{C}{\lVert g_i\rVert_2+10^{-8}}
+\frac{C}{\| g_i\|_2+10^{-8}}
 \right)
 $$
 
@@ -1177,7 +1177,7 @@ $$
 \left(
 \sum_{i=1}^{B}\bar{g}_i
 +
-\mathcal{N}(0,\sigma^2 C^2 I)
+N(0,\sigma^2 C^2 I)
 \right)
 $$
 
@@ -1199,7 +1199,7 @@ No DP claim should be reported without the full configuration and the actual com
 RDP composition can be viewed as an accountant mapping a sequence of sampling and noise parameters to Rényi privacy values:
 
 $$
-\epsilon_{\mathrm{RDP}}(\alpha)
+epsilon_{RDP}(\alpha)
 =
 \sum_{\ell=1}^{T}
 \rho_\ell(\alpha)
@@ -1210,7 +1210,7 @@ The accountant then converts the accumulated Rényi differential privacy value t
 $$
 \epsilon
 =
-\epsilon_{\mathrm{RDP}}(\alpha)
+epsilon_{RDP}(\alpha)
 +
 \frac{\log(1/\delta)}
 {\alpha-1}
@@ -1222,7 +1222,7 @@ $$
 (\epsilon,\delta)
 =
 \left(
-\operatorname{RDPAccountant}(D,N,B,\sigma,C,T),
+RDPAccountant(D,N,B,\sigma,C,T),
 \delta
 \right)
 $$
@@ -1299,31 +1299,31 @@ The implementation calculates:
 Binary metrics are:
 
 $$
-\operatorname{Accuracy}
+Accuracy
 =
 \frac{TP+TN}{TP+TN+FP+FN}
 $$
 
 $$
-\operatorname{Precision}
+Precision
 =
 \frac{TP}{TP+FP}
 $$
 
 $$
-\operatorname{Recall}
+Recall
 =
 \frac{TP}{TP+FN}
 $$
 
 $$
-\operatorname{Specificity}
+Specificity
 =
 \frac{TN}{TN+FP}
 $$
 
 $$
-\operatorname{F1}
+F1
 =
 \frac{2PR}{P+R}
 $$
@@ -1334,7 +1334,7 @@ $$
 TP_c
 =
 \sum_i
-\mathbb{1}
+I
 \left(
 y_i=c\land \hat y_i=c
 \right)
@@ -1344,7 +1344,7 @@ $$
 FP_c
 =
 \sum_i
-\mathbb{1}
+I
 \left(
 y_i\ne c\land \hat y_i=c
 \right)
@@ -1354,7 +1354,7 @@ $$
 FN_c
 =
 \sum_i
-\mathbb{1}
+I
 \left(
 y_i=c\land \hat y_i\ne c
 \right)
@@ -1363,7 +1363,7 @@ $$
 The macro-average gives every class equal weight:
 
 $$
-F1_{\text{macro}}
+F1_macro
 =
 \frac{1}{C}
 \sum_{c=1}^{C}
@@ -1377,7 +1377,7 @@ $$
 The hospital-weighted contribution to an aggregate metric is:
 
 $$
-M_{\text{weighted}}
+M_weighted
 =
 \sum_{k=1}^{K}
 \frac{n_k^{test}}{\sum_j n_j^{test}}
@@ -1643,15 +1643,15 @@ The production system should monitor:
 FedArg demonstrates the complete research pattern required for privacy-oriented multi-hospital machine learning:
 
 $$
-\text{Raw hospital data}
+Raw hospital data
 \rightarrow
-\text{Local preprocessing and training}
+Local preprocessing and training
 \rightarrow
-\text{Model parameters}
+Model parameters
 \rightarrow
-\text{Federated aggregation}
+Federated aggregation
 \rightarrow
-\text{Shared global model}
+Shared global model
 $$
 
 Its strongest demonstrated property is that patient records remain in the local data workflow. It also provides clear data engineering, common outcome mappings, SMOTE before training, weighted FedAvg, hospital-level evaluation, and optional DP-SGD.
