@@ -473,7 +473,7 @@ def safe_hash(value, salt_key="id"):
 For value $x$ and salt $s$:
 
 $$
-h = \operatorname{SHA256}(s \Vert \operatorname{normalize}(x))
+h = \mathrm{SHA256}(s \Vert \mathrm{normalize}(x))
 $$
 
 The same input produces the same digest and can therefore support duplicate detection. It does not provide formal anonymisation because low-entropy values may remain vulnerable to guessing.
@@ -514,7 +514,7 @@ Non-numeric or out-of-range values are first converted or marked as missing. Imp
 For hospital $h$ and vital sign $x_i$:
 
 $$
-x_{i,h}^{*} = \begin{cases} x_{i,h}, & \text{if valid} \\ \operatorname{median}(X_h), & \text{if valid observations exist} \\ d_h, & \text{if structurally unavailable} \end{cases}
+x_{i,h}^{*} = \begin{cases} x_{i,h}, & \text{if valid} \\ \mathrm{median}(X_h), & \text{if valid observations exist} \\ d_h, & \text{if structurally unavailable} \end{cases}
 $$
 
 ## 8.6 Outcome mapping
@@ -656,7 +656,7 @@ Unknown categories are ignored instead of raising an encoding exception.
 The encoding dimensions can be calculated as:
 
 $$
-d_{\mathrm{encoded}} = d_{\mathrm{numeric}} + \sum_{j\in\mathcal{C}} |\operatorname{domain}(X_j)|
+d_{\mathrm{encoded}} = d_{\mathrm{numeric}} + \sum_{j\in\mathcal{C}} |\mathrm{domain}(X_j)|
 $$
 
 where `C_{enc}` is the set of categorical fields, `d_numeric=6`, and each category contributes one binary indicator.
@@ -664,7 +664,7 @@ where `C_{enc}` is the set of categorical fields, `d_numeric=6`, and each catego
 For global or combined encoders, an unseen category `u` is represented by a zero vector:
 
 $$
-\phi_j(u)=\mathbf{0}\quad\text{if }u\notin\operatorname{domain}(X_j)
+\phi_j(u)=\mathbf{0}\quad\text{if }u\notin\mathrm{domain}(X_j)
 $$
 
 The repository reports a 3,794-dimensional encoded input:
@@ -741,7 +741,7 @@ if USE_SMOTE and minimum_count > 1:
 For a minority observation `x_i` and neighbour `x_{nn}`:
 
 $$
-x_{\mathrm{new}}=x_i+\lambda(x_{\mathrm{nn}}-x_i),\quad \lambda\sim\operatorname{Uniform}(0,1)
+x_{\mathrm{new}}=x_i+\lambda(x_{\mathrm{nn}}-x_i),\quad \lambda\sim\mathrm{Uniform}(0,1)
 $$
 
 This prevents synthetic records from entering the test set. The synthetic samples remain local and are never sent to the server.
@@ -794,11 +794,11 @@ class HospitalModel(nn.Module):
 The hidden representation can be written in stages:
 
 $$
-h_1=\operatorname{Dropout}(\operatorname{ReLU}(\operatorname{LayerNorm}(W_1x+b_1)))
+h_1=\mathrm{Dropout}(\mathrm{ReLU}(\mathrm{LayerNorm}(W_1x+b_1)))
 $$
 
 $$
-h_2=\operatorname{Dropout}(\operatorname{ReLU}(\operatorname{LayerNorm}(W_2h_1+b_2)))
+h_2=\mathrm{Dropout}(\mathrm{ReLU}(\mathrm{LayerNorm}(W_2h_1+b_2)))
 $$
 
 $$
@@ -1077,7 +1077,7 @@ $$
 The Opacus privacy engine reports:
 
 $$
-(\epsilon,\delta)=\operatorname{RDPAccountant}(D,N,B,\sigma,C,T,\delta)
+(\epsilon,\delta)=\mathrm{RDPAccountant}(D,N,B,\sigma,C,T,\delta)
 $$
 
 where $D$ is the local dataset, $N$ is dataset size, $B$ is batch size, $\sigma$ is noise multiplier, $C$ is clipping norm, $T$ is DP step count, and $\delta$ is fixed externally.
