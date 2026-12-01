@@ -556,6 +556,76 @@ df_clean["Outcome"] = (
 
 This mapping is critical because every hospital must interpret output position $c$ as the same clinical category.
 
+## 8.7 Missingness and preprocessing quality equations
+
+For hospital $h$ with $N_h$ records and $F_h$ source columns, raw source-cell missingness is:
+
+$$
+M_h^{raw}
+=
+\frac{100}{N_hF_h}
+\sum_{i=1}^{N_h}\sum_{j=1}^{F_h}
+\mathbb{1}(x_{ij,h}\text{ is missing})
+$$
+
+The identifier-deduplication ratio is:
+
+$$
+R_h^{dedup}
+=
+\frac{N_h-\lvert D_h'\rvert}{N_h}\times100
+$$
+
+where $D_h'$ is the dataset after retaining the first row for each identifier.
+
+For $p$ harmonised model features, semantic missingness after cleaning is:
+
+$$
+M_h^{semantic}
+=
+\frac{100}{N_hp}
+\sum_{i=1}^{N_h}\sum_{j=1}^{p}
+\mathbb{1}
+\left(
+z_{ij,h}\in
+\{\text{missing},\text{Unknown},\text{Not recorded}\}
+\right)
+$$
+
+The retention ratio after deduplication is:
+
+$$
+\operatorname{RetentionRate}_h
+=
+\frac{\lvert D_h'\rvert}{\lvert D_h\rvert}
+=
+1-R_h^{dedup}/100
+$$
+
+For source-observed value $x$, value-retention is:
+
+$$
+\operatorname{RetainedRate}_h
+=
+\frac{
+\sum_i
+\mathbb{1}
+\left(
+z_{ih}^{out}=x_{ih}^{source}
+\land
+x_{ih}^{source}\text{ is observed}
+\right)
+}{
+\sum_i
+\mathbb{1}
+\left(
+x_{ih}^{source}\text{ is observed}
+\right)
+}
+$$
+
+Median imputation, vital-sign replacement, and structural placeholders are changed or unavailable values rather than retained source observations.
+
 ---
 
 # 9. Feature Engineering and Local Data Preparation
@@ -632,6 +702,29 @@ $$
 $$
 
 Unknown categories are ignored instead of raising an encoding exception.
+
+The encoding dimensions can be calculated as:
+
+$$
+d_{\text{encoded}}
+=
+d_{\text{numeric}}
++
+\sum_{j\in\mathcal C}
+\lvert
+\operatorname{domain}(X_j)
+\rvert
+$$
+
+where $\mathcal C$ is the set of categorical fields, $d_{\text{numeric}}=6$, and each category contributes one binary indicator.
+
+For global or combined encoders, an unseen category $u$ is represented by a zero vector:
+
+$$
+\phi_j(u)=\mathbf{0}
+\quad\text{when}\quad
+u\notin\operatorname{domain}(X_j)
+$$
 
 The repository reports a 3,794-dimensional encoded input:
 
@@ -763,6 +856,45 @@ class HospitalModel(nn.Module):
 | Dropout | 20% | Reduces overfitting |
 | Output linear | 64 to number of classes | Produces class logits |
 
+The hidden representation can be written in stages:
+
+$$
+h_1
+=
+\operatorname{ReLU}
+\left(
+\operatorname{LayerNorm}(W_1x+b_1)
+\right)
+\odot m_1
+$$
+
+$$
+h_2
+=
+\operatorname{ReLU}
+\left(
+\operatorname{LayerNorm}(W_2h_1+b_2)
+\right)
+\odot m_2
+$$
+
+$$
+a
+=
+W_3h_2+b_3
+$$
+
+where $m_1$ and $m_2$ are independent dropout masks during training and $\odot$ denotes element-wise multiplication. The output logits are $a\in\mathbb R^C$.
+
+The softmax probability for class $c$ is:
+
+$$
+p_c
+=
+\frac{\exp(a_c)}
+{\sum_{r=1}^{C}\exp(a_r)}
+$$
+
 ## 10.3 Weighted cross-entropy
 
 The implementation calculates inverse-frequency class weights:
@@ -792,6 +924,37 @@ q_{ic}\log p_{ic}
 $$
 
 where $p_{ic}$ is a softmax probability and $q_{ic}$ is a label-smoothed target.
+
+The smoothed target for true class $y_i$ is:
+
+$$
+q_{ic}
+=
+\begin{cases}
+1-\alpha+\frac{\alpha}{C},
+& c=y_i \\
+\frac{\alpha}{C},
+& c\ne y_i
+\end{cases}
+$$
+
+For the implementation's smoothing factor $\alpha=0.05$, the target is therefore slightly less than $1$ for the observed class and slightly greater than $0$ for all remaining classes.
+
+At the start of local training, the client computes:
+
+$$
+n_c=\sum_{i=1}^{N_k}\mathbb{1}(y_i=c)
+$$
+
+and the normalised loss weight:
+
+$$
+w_c
+=
+\frac{(n_c+\epsilon)^{-1}}
+{\sum_{r=1}^{C}(n_r+\epsilon)^{-1}}
+C
+$$
 
 ## 10.4 Local optimisation
 
@@ -869,6 +1032,40 @@ where:
 - $K$ is the number of participating clients.
 
 Because Hospital A has more cleaned records than the other hospitals, it contributes more to weighted aggregation.
+
+In model parameter notation, FedAvg can be expanded for each tensor coordinate $q$:
+
+$$
+w_{t+1,q}
+=
+\frac{
+n_A w_{t+1,q}^{(A)}
++
+n_B w_{t+1,q}^{(B)}
++
+n_C w_{t+1,q}^{(C)}
+}{
+n_A+n_B+n_C
+}
+$$
+
+The unnormalised and normalised update differences are:
+
+$$
+\Delta w^{(k)}
+=
+w_{t+1}^{(k)}-w_t
+$$
+
+$$
+\Delta w
+=
+\sum_{k=1}^{K}
+\frac{n_k}{\sum_j n_j}
+\Delta w^{(k)}
+$$
+
+This makes clear that FedAvg combines local parameter deltas as well as local parameter states.
 
 ## 11.3 Local client fit
 
@@ -997,6 +1194,43 @@ The epsilon reported by Opacus depends on:
 
 No DP claim should be reported without the full configuration and the actual computed epsilon/delta values.
 
+## 12.4 Privacy-accounting relation
+
+RDP composition can be viewed as an accountant mapping a sequence of sampling and noise parameters to Rényi privacy values:
+
+$$
+\epsilon_{\mathrm{RDP}}(\alpha)
+=
+\sum_{\ell=1}^{T}
+\rho_\ell(\alpha)
+$$
+
+The accountant then converts the accumulated Rényi differential privacy value to approximate $(\epsilon,\delta)$ privacy:
+
+$$
+\epsilon
+=
+\epsilon_{\mathrm{RDP}}(\alpha)
++
+\frac{\log(1/\delta)}
+{\alpha-1}
+$$
+
+The Opacus privacy engine reports:
+
+$$
+(\epsilon,\delta)
+=
+\left(
+\operatorname{RDPAccountant}(D,N,B,\sigma,C,T),
+\delta
+\right)
+$$
+
+where $D$ is the local dataset, $N$ is dataset size, $B$ is batch size, $\sigma$ is noise multiplier, $C$ is clipping norm, $T$ is DP step count, and $\delta$ is fixed externally.
+
+The privacy budget across $R$ federated rounds is not automatically the same as one client’s DP-SGD guarantee for all rounds unless the composition, client sampling, and round participation are defined. The proper accountant must combine every DP step and participating client.
+
 ---
 
 # 13. Secure Aggregation and Security Limitations
@@ -1092,6 +1326,62 @@ $$
 \operatorname{F1}
 =
 \frac{2PR}{P+R}
+$$
+
+For a one-vs-rest class $c$, class-level metrics are:
+
+$$
+TP_c
+=
+\sum_i
+\mathbb{1}
+\left(
+y_i=c\land \hat y_i=c
+\right)
+$$
+
+$$
+FP_c
+=
+\sum_i
+\mathbb{1}
+\left(
+y_i\ne c\land \hat y_i=c
+\right)
+$$
+
+$$
+FN_c
+=
+\sum_i
+\mathbb{1}
+\left(
+y_i=c\land \hat y_i\ne c
+\right)
+$$
+
+The macro-average gives every class equal weight:
+
+$$
+F1_{\text{macro}}
+=
+\frac{1}{C}
+\sum_{c=1}^{C}
+\frac{
+2TP_c
+}{
+2TP_c+FP_c+FN_c
+}
+$$
+
+The hospital-weighted contribution to an aggregate metric is:
+
+$$
+M_{\text{weighted}}
+=
+\sum_{k=1}^{K}
+\frac{n_k^{test}}{\sum_j n_j^{test}}
+M_k
 $$
 
 ## 14.2 Binary outcome interpretation
