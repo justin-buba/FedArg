@@ -345,12 +345,12 @@ save_experiment_summary("results")
 
 At round `t`:
 
-1. The server sends global parameters `w_t`.
-2. Client `k` receives `w_t`.
+1. The server sends global parameters $w_t$.
+2. Client $k$ receives $w_t$.
 3. The client creates a local train/test split.
 4. The client applies SMOTE to local training data.
 5. The client performs local epochs.
-6. The client returns `w_{t+1}^{(k)}` and `n_k`.
+6. The client returns $w_{t+1}^{(k)}$ and $n_k$.
 7. The server computes the weighted aggregate.
 8. The client evaluates the resulting global model locally.
 
@@ -470,11 +470,11 @@ def safe_hash(value, salt_key="id"):
     ).hexdigest()
 ```
 
-For value `x` and salt `s`:
+For value $x$ and salt $s$:
 
-```text
-h = SHA-256(s || normalize(x))
-```
+$$
+h = \operatorname{SHA256}(s \Vert \operatorname{normalize}(x))
+$$
 
 The same input produces the same digest and can therefore support duplicate detection. It does not provide formal anonymisation because low-entropy values may remain vulnerable to guessing.
 
@@ -482,11 +482,11 @@ The same input produces the same digest and can therefore support duplicate dete
 
 For age inputs expressed as a date of birth, the intended formula is:
 
-```text
-age = r_year - b_year - 1 if (r_month, r_day) < (b_month, b_day); otherwise age = r_year - b_year
-```
+$$
+\mathrm{age} = r_{\mathrm{year}} - b_{\mathrm{year}} - \mathbb{1}[(r_{\mathrm{month}}, r_{\mathrm{day}}) < (b_{\mathrm{month}}, b_{\mathrm{day}})]
+$$
 
-Values outside `0` to `120` are treated as missing. Missing ages are replaced with the local median.
+Values outside $0$ to $120$ are treated as missing. Missing ages are replaced with the local median.
 
 ## 8.4 Sponsor categorisation
 
@@ -511,11 +511,11 @@ The purpose is to reduce inconsistent free-text categories and create a common r
 
 Non-numeric or out-of-range values are first converted or marked as missing. Implausible values are replaced with the hospital-local median.
 
-For hospital `h` and vital sign `x_i`:
+For hospital $h$ and vital sign $x_i$:
 
-```text
-x_star[i,h] = x[i,h] if valid; median(X_h) if observed values exist; default d_h if the feature is structurally unavailable
-```
+$$
+x_{i,h}^{*} = \begin{cases} x_{i,h}, & \text{if valid} \\ \operatorname{median}(X_h), & \text{if valid observations exist} \\ d_h, & \text{if structurally unavailable} \end{cases}
+$$
 
 ## 8.6 Outcome mapping
 
@@ -545,41 +545,41 @@ df_clean["Outcome"] = (
 )
 ```
 
-This mapping is critical because every hospital must interpret output position `c` as the same clinical category.
+This mapping is critical because every hospital must interpret output position $c$ as the same clinical category.
 
 ## 8.7 Missingness and preprocessing quality equations
 
 For hospital `h` with `N_h` records and `F_h` source columns, raw source-cell missingness is:
 
-```text
-M_raw[h] = 100 * missing_source_cells / (N_h * F_h)
-```
+$$
+M_h^{\mathrm{raw}} = \frac{100}{N_hF_h} \sum_{i=1}^{N_h}\sum_{j=1}^{F_h} \mathbb{1}(x_{ij,h}\text{ is missing})
+$$
 
 The identifier-deduplication ratio is:
 
-```text
-R_dedup[h] = 100 * (N_h - unique_identifier_rows) / N_h
-```
+$$
+R_h^{\mathrm{dedup}} = \frac{N_h-|D_h'|}{N_h}\times 100\%
+$$
 
 where `D_h'` is the dataset after retaining the first row for each identifier.
 
-For `p` harmonised model features, semantic missingness after cleaning is:
+For $p$ harmonised model features, semantic missingness after cleaning is:
 
-```text
-M_semantic[h] = 100 * count(missing, Unknown, or Not recorded cells) / (N_h * p)
-```
+$$
+M_h^{\mathrm{semantic}} = \frac{100}{N_hp} \sum_{i=1}^{N_h}\sum_{j=1}^{p} \mathbb{1}(z_{ij,h}\in\{\text{missing},\text{Unknown},\text{Not recorded}\})
+$$
 
 The retention ratio after deduplication is:
 
-```text
-RetentionRate[h] = unique_identifier_rows / input_rows = 1 - R_dedup[h] / 100
-```
+$$
+\mathrm{RetentionRate}_h = \frac{|D_h'|}{|D_h|} = 1 - \frac{R_h^{\mathrm{dedup}}}{100}
+$$
 
-For source-observed value `x`, value-retention is:
+For source-observed value $x$, value-retention is:
 
-```text
-RetainedRate[h] = unchanged_observed_output_values / observed_source_values
-```
+$$
+\mathrm{RetainedRate}_h = \frac{\sum_i \mathbb{1}(z_{ih}^{\mathrm{out}}=x_{ih}^{\mathrm{source}}\land x_{ih}^{\mathrm{source}}\text{ is observed})}{\sum_i \mathbb{1}(x_{ih}^{\mathrm{source}}\text{ is observed})}
+$$
 
 Median imputation, vital-sign replacement, and structural placeholders are changed or unavailable values rather than retained source observations.
 
@@ -645,27 +645,27 @@ for column in CAT_COLS:
     )
 ```
 
-For category `c` in field `j`, one-hot encoding produces:
+For category $c$ in field `j`, one-hot encoding produces:
 
-```text
-phi_j(c) = [I(c = c_1), I(c = c_2), ..., I(c = c_m)]
-```
+$$
+\phi_j(c) = [\mathbb{1}(c=c_1),\mathbb{1}(c=c_2),\ldots,\mathbb{1}(c=c_m)]
+$$
 
 Unknown categories are ignored instead of raising an encoding exception.
 
 The encoding dimensions can be calculated as:
 
-```text
-d_encoded = d_numeric + sum over categorical fields j of number_of_categories(X_j)
-```
+$$
+d_{\mathrm{encoded}} = d_{\mathrm{numeric}} + \sum_{j\in\mathcal{C}} |\operatorname{domain}(X_j)|
+$$
 
 where `C_{enc}` is the set of categorical fields, `d_numeric=6`, and each category contributes one binary indicator.
 
 For global or combined encoders, an unseen category `u` is represented by a zero vector:
 
-```text
-phi_j(u) = zero_vector when u is not in the known category domain of field j
-```
+$$
+\phi_j(u)=\mathbf{0}\quad\text{if }u\notin\operatorname{domain}(X_j)
+$$
 
 The repository reports a 3,794-dimensional encoded input:
 
@@ -693,9 +693,9 @@ X = torch.tensor(X_scaled, dtype=torch.float32)
 
 For feature `j`:
 
-```text
-z[i,j] = (x[i,j] - mean[j]) / (stddev[j] + epsilon)
-```
+$$
+z_{ij}=\frac{x_{ij}-\mu_j}{\sigma_j+\varepsilon}
+$$
 
 This is useful for numerical optimisation. However, each hospital fitting its own scaler can yield a different representation for the same feature. A production system should use an approved common or privacy-safe scaling policy.
 
@@ -740,9 +740,9 @@ if USE_SMOTE and minimum_count > 1:
 
 For a minority observation `x_i` and neighbour `x_{nn}`:
 
-```text
-x_new = x_i + lambda * (x_neighbor - x_i), where lambda is uniform on [0, 1]
-```
+$$
+x_{\mathrm{new}}=x_i+\lambda(x_{\mathrm{nn}}-x_i),\quad \lambda\sim\operatorname{Uniform}(0,1)
+$$
 
 This prevents synthetic records from entering the test set. The synthetic samples remain local and are never sent to the server.
 
@@ -793,67 +793,67 @@ class HospitalModel(nn.Module):
 
 The hidden representation can be written in stages:
 
-```text
-h1 = dropout(ReLU(LayerNorm(W1*x + b1)))
-```
+$$
+h_1=\operatorname{Dropout}(\operatorname{ReLU}(\operatorname{LayerNorm}(W_1x+b_1)))
+$$
 
-```text
-h2 = dropout(ReLU(LayerNorm(W2*h1 + b2)))
-```
+$$
+h_2=\operatorname{Dropout}(\operatorname{ReLU}(\operatorname{LayerNorm}(W_2h_1+b_2)))
+$$
 
-```text
-logits = W3*h2 + b3
-```
+$$
+a=W_3h_2+b_3
+$$
 
-where `m_1` and `m_2` are independent dropout masks during training and the mask multiplies each activation element-wise. The output logits form a vector of `C` real values.
+where `m_1` and `m_2` are independent dropout masks during training and the mask multiplies each activation element-wise. The output logits form a vector of $C$ real values.
 
-The softmax probability for class `c` is:
+The softmax probability for class $c$ is:
 
-```text
-p[c] = exp(logit[c]) / sum over classes r of exp(logit[r])
-```
+$$
+p_c=\frac{\exp(a_c)}{\sum_{r=1}^{C}\exp(a_r)}
+$$
 
 ## 10.3 Weighted cross-entropy
 
 The implementation calculates inverse-frequency class weights:
 
-```text
-w_hat[c] = 1 / (n[c] + 1e-6)
-```
+$$
+\hat{w}_c=\frac{1}{n_c+10^{-6}}
+$$
 
 The weights are normalised:
 
-```text
-w[c] = w_hat[c] * C / sum over classes r of w_hat[r]
-```
+$$
+w_c=\hat{w}_c\frac{C}{\sum_{r=1}^{C}\hat{w}_r}
+$$
 
 The weighted cross-entropy objective is:
 
-```text
-Loss = -sum over examples i of w[y_i] * sum over classes c of q[i,c] * log(p[i,c])
-```
+$$
+L=-\sum_{i=1}^{N}w_{y_i}\sum_{c=1}^{C}q_{ic}\log(p_{ic})
+$$
 
 where `p_{ic}` is a softmax probability and `q_{ic}` is a label-smoothed target.
 
-The smoothed target for true class `y_i` is:
+The smoothed target for true class $y_i$ is:
 
-```text
-q[i,c] = 1 - alpha + alpha/C if c = y_i; otherwise alpha/C
-```
+$$
+q_{ic}=\begin{cases}1-\alpha+\frac{\alpha}{C},&c=y_i\\\frac{\alpha}{C},&c\ne y_i\end{cases}
+$$
 
-For the implementation's smoothing factor `alpha=0.05`, the target is therefore slightly less than `1` for the observed class and slightly greater than `0` for all remaining classes.
+For the implementation's smoothing factor $\alpha=0.05$, the target is therefore slightly less than `1` for the observed class and slightly greater than `0` for all remaining classes.
 
 At the start of local training, the client computes:
 
-```text
-n[c] = count of training examples whose label equals c
-```
+$$
+n_c=\sum_{i=1}^{N_k}\mathbb{1}(y_i=c)
+$$
 
 and the normalised loss weight:
 
-```text
-w[c] = (n[c] + epsilon)^(-1) / sum over classes r of (n[r] + epsilon)^(-1) * C
-```
+$$
+w_c=C\frac{(n_c+\varepsilon)^{-1}}{\sum_{r=1}^{C}(n_r+\varepsilon)^{-1}}
+$$
 
 ## 10.4 Local optimisation
 
@@ -916,33 +916,33 @@ if __name__ == "__main__":
 
 At round `t`, server weights are:
 
-```text
-w_global[t+1] = sum over clients k of (n[k] / sum_j n[j]) * w_local[k,t+1]
-```
+$$
+w_{t+1}=\sum_{k=1}^{K}\frac{n_k}{\sum_{j=1}^{K}n_j}w_{t+1}^{(k)}
+$$
 
 where:
 
-- `w_{t+1}^{(k)}` is client `k`'s locally updated model.
-- `n_k` is client `k`'s number of local training examples.
+- $w_{t+1}^{(k)}$ is client $k$'s locally updated model.
+- $n_k$ is client $k$'s number of local training examples.
 - `K` is the number of participating clients.
 
 Because Hospital A has more cleaned records than the other hospitals, it contributes more to weighted aggregation.
 
 In model parameter notation, FedAvg can be expanded for each tensor coordinate `q`:
 
-```text
-w_global[q] = (n[A]*w[A,q] + n[B]*w[B,q] + n[C]*w[C,q]) / (n[A] + n[B] + n[C])
-```
+$$
+w_{t+1,q}=\frac{n_Aw_{t+1,q}^{(A)}+n_Bw_{t+1,q}^{(B)}+n_Cw_{t+1,q}^{(C)}}{n_A+n_B+n_C}
+$$
 
 The unnormalised and normalised update differences are:
 
-```text
-delta_w[k] = w_local[k,t+1] - w_global[t]
-```
+$$
+\Delta w^{(k)}=w_{t+1}^{(k)}-w_t
+$$
 
-```text
-delta_w_global = sum over clients k of (n[k] / sum_j n[j]) * delta_w[k]
-```
+$$
+\Delta w=\sum_{k=1}^{K}\frac{n_k}{\sum_jn_j}\Delta w^{(k)}
+$$
 
 This makes clear that FedAvg combines local parameter deltas as well as local parameter states.
 
@@ -1030,22 +1030,22 @@ privacy_metrics = {
 |---|---:|---|
 | `MWAKATOBE_DP_NOISE_MULTIPLIER` | 1.1 | Gaussian noise scale |
 | `MWAKATOBE_DP_MAX_GRAD_NORM` | 1.0 | Per-sample clipping threshold |
-| `MWAKATOBE_DP_DELTA` | `10^{-5}` | Privacy failure probability |
+| `MWAKATOBE_DP_DELTA` | $10^{-5}$ | Privacy failure probability |
 | `MWAKATOBE_DP_BATCH_SIZE` | 256 | DP batch size |
 
 ## 12.3 Per-sample clipping
 
-For per-example gradient `g_i`:
+For per-example gradient $g_i$:
 
-```text
-g_clipped[i] = g[i] * min(1, C / (L2_norm(g[i]) + 1e-8))
-```
+$$
+\bar{g}_i=g_i\min\left(1,\frac{C}{\lVert g_i\rVert_2+10^{-8}}\right)
+$$
 
 The noisy batch gradient is:
 
-```text
-g_noisy = (sum_i g_clipped[i] + GaussianNoise(0, sigma^2 * C^2 * I)) / batch_size
-```
+$$
+\widetilde{g}=\frac{1}{B}\left(\sum_{i=1}^{B}\bar{g}_i+\mathcal{N}(0,\sigma^2C^2I)\right)
+$$
 
 The epsilon reported by Opacus depends on:
 
@@ -1064,25 +1064,25 @@ No DP claim should be reported without the full configuration and the actual com
 
 RDP composition can be viewed as an accountant mapping a sequence of sampling and noise parameters to Rényi privacy values:
 
-```text
-epsilon_RDP(alpha) = sum over DP steps ell=1..T of rho_ell(alpha)
-```
+$$
+\epsilon_{\mathrm{RDP}}(\alpha)=\sum_{\ell=1}^{T}\rho_\ell(\alpha)
+$$
 
-The accountant then converts the accumulated Rényi differential privacy value to approximate `(epsilon,delta)` privacy:
+The accountant then converts the accumulated Rényi differential privacy value to approximate $(\epsilon,\delta)$ privacy:
 
-```text
-epsilon = epsilon_RDP(alpha) + log(1/delta) / (alpha - 1)
-```
+$$
+\epsilon=\min_{\alpha>1}\left[\epsilon_{\mathrm{RDP}}(\alpha)+\frac{\log(1/\delta)}{\alpha-1}\right]
+$$
 
 The Opacus privacy engine reports:
 
-```text
-(epsilon, delta) = RDP_accountant(dataset, N, batch_size, sigma, C, steps, delta)
-```
+$$
+(\epsilon,\delta)=\operatorname{RDPAccountant}(D,N,B,\sigma,C,T,\delta)
+$$
 
-where `D` is the local dataset, `N` is dataset size, `B` is batch size, `sigma` is noise multiplier, `C` is clipping norm, `T` is DP step count, and `delta` is fixed externally.
+where $D$ is the local dataset, $N$ is dataset size, $B$ is batch size, $\sigma$ is noise multiplier, $C$ is clipping norm, $T$ is DP step count, and $\delta$ is fixed externally.
 
-The privacy budget across `R` federated rounds is not automatically the same as one client’s DP-SGD guarantee for all rounds unless the composition, client sampling, and round participation are defined. The proper accountant must combine every DP step and participating client.
+The privacy budget across $R$ federated rounds is not automatically the same as one client’s DP-SGD guarantee for all rounds unless the composition, client sampling, and round participation are defined. The proper accountant must combine every DP step and participating client.
 
 ---
 
@@ -1114,17 +1114,17 @@ The active server receives individual local model updates. It therefore must not
 
 ## 13.3 Future secure-aggregation formula
 
-For true additive masking, client masks `r_k` would satisfy:
+For true additive masking, client masks $r_k$ would satisfy:
 
-```text
-sum over clients k of mask[k] = 0
-```
+$$
+\sum_{k=1}^{K}r_k=0
+$$
 
 The aggregate then cancels masks:
 
-```text
-sum over clients k of (update[k] + mask[k]) = sum over clients k of update[k]
-```
+$$
+\sum_{k=1}^{K}(w_k+r_k)=\sum_{k=1}^{K}w_k
+$$
 
 A production system requires authenticated key exchange, pairwise masks, participant thresholds, dropout recovery, and a tested protocol.
 
@@ -1149,51 +1149,51 @@ The implementation calculates:
 
 Binary metrics are:
 
-```text
-Accuracy = (TP + TN) / (TP + TN + FP + FN)
-```
+$$
+\mathrm{Accuracy}=\frac{TP+TN}{TP+TN+FP+FN}
+$$
 
-```text
-Precision = TP / (TP + FP)
-```
+$$
+\mathrm{Precision}=\frac{TP}{TP+FP}
+$$
 
-```text
-Recall = TP / (TP + FN)
-```
+$$
+\mathrm{Recall}=\frac{TP}{TP+FN}
+$$
 
-```text
-Specificity = TN / (TN + FP)
-```
+$$
+\mathrm{Specificity}=\frac{TN}{TN+FP}
+$$
 
-```text
-F1 = 2 * Precision * Recall / (Precision + Recall)
-```
+$$
+F1=\frac{2\cdot\mathrm{Precision}\cdot\mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}
+$$
 
-For a one-vs-rest class `c`, class-level metrics are:
+For a one-vs-rest class $c$, class-level metrics are:
 
-```text
-TP[c] = count(y = c and prediction = c)
-```
+$$
+TP_c=\sum_i\mathbb{1}(y_i=c\land\hat{y}_i=c)
+$$
 
-```text
-FP[c] = count(y != c and prediction = c)
-```
+$$
+FP_c=\sum_i\mathbb{1}(y_i\ne c\land\hat{y}_i=c)
+$$
 
-```text
-FN[c] = count(y = c and prediction != c)
-```
+$$
+FN_c=\sum_i\mathbb{1}(y_i=c\land\hat{y}_i\ne c)
+$$
 
 The macro-average gives every class equal weight:
 
-```text
-F1_macro = (1/C) * sum over classes c of 2*TP[c] / (2*TP[c] + FP[c] + FN[c])
-```
+$$
+F1_{\mathrm{macro}}=\frac{1}{C}\sum_{c=1}^{C}\frac{2TP_c}{2TP_c+FP_c+FN_c}
+$$
 
 The hospital-weighted contribution to an aggregate metric is:
 
-```text
-M_weighted = sum over hospitals k of (n_test[k] / total_test_examples) * M[k]
-```
+$$
+M_{\mathrm{weighted}}=\sum_{k=1}^{K}\frac{n_k^{\mathrm{test}}}{\sum_j n_j^{\mathrm{test}}}M_k
+$$
 
 ## 14.2 Binary outcome interpretation
 
@@ -1321,7 +1321,7 @@ The preprocessing protocol records the current input hashes:
 | Outcome mapping | Every known outcome maps consistently |
 | SMOTE split order | The test set contains original rows only |
 | Encoder consistency | All clients receive the same input dimension |
-| FedAvg | Aggregation weight equals `n_k/sum n_j` |
+| FedAvg | Aggregation weight equals $n_k/\sum_j n_j$ |
 | Privacy export | Epsilon and delta are exported for each hospital |
 | Payload inspection | No raw CSV row or feature matrix leaves the client |
 
